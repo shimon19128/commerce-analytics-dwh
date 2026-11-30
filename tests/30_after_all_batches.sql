@@ -26,8 +26,9 @@ CLOSE r; DEALLOCATE r;
 SET @e = test.fn_expected(N'$.batches.batch_02.warnings.COST_MISSING');
 SET @v = (SELECT COUNT(*) FROM dq.issue WHERE batch_id = @b2 AND rule_code = 'COST_MISSING');
 EXEC test.usp_assert_equal N'batch_02 COST_MISSING warnings (loaded, COGS unknown)', @e, @v;
+SET @e = test.fn_expected(N'$.batches.batch_01.warnings.COST_MISSING') + test.fn_expected(N'$.batches.batch_02.warnings.COST_MISSING');
 SET @v = (SELECT COUNT(*) FROM dw.fact_sales WHERE cogs_ils IS NULL);
-EXEC test.usp_assert_equal N'warning rows are loaded with NULL COGS, not dropped', @e, @v;
+EXEC test.usp_assert_equal N'warning rows are loaded with NULL COGS, not dropped (all batches)', @e, @v;
 
 -- cumulative reconciliation
 SET @e = test.fn_expected(N'$.after_all_batches.fact_sales_rows');
