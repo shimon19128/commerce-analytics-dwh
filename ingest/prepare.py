@@ -5,7 +5,7 @@ prepare.py - the extract step: raw platform exports -> load-ready files.
 
 Reads the files exactly as downloaded from Shopify, Meta Ads Manager, Google Ads,
 the courier and the Bank of Israel, and writes load-ready files for
-etl.usp_load_staging (UTF-16LE with BOM, pipe-delimited, CRLF - the native, encoding-safe
+etl.usp_load_staging (UTF-16LE with BOM, pipe-delimited, LF - the native, encoding-safe
 BULK INSERT format, so Hebrew text survives on Windows and Linux alike).
 
 What happens here (and only here):
@@ -95,7 +95,7 @@ def write(path: Path, header: list[str], rows: list[list]) -> int:
     with path.open("w", encoding="utf-16-le", newline="") as f:
         f.write("\ufeff")                              # Unicode signature: BULK INSERT requires it for widechar
         for r in [header] + rows:
-            f.write("|".join(clean(x) for x in r) + "\r\n")
+            f.write("|".join(clean(x) for x in r) + "\n")
     return len(rows)
 
 

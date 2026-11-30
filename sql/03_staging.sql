@@ -1,7 +1,7 @@
 /* =============================================================================
    03_staging.sql - raw landing tables + bulk load procedure
    Input: the load-ready files written by ingest/prepare.py
-          (UTF-16LE, pipe-delimited, CRLF -> BULK INSERT DATAFILETYPE='widechar').
+          (UTF-16LE with BOM, pipe-delimited, LF -> BULK INSERT DATAFILETYPE='widechar').
    Design decision: every column lands as NVARCHAR, exactly as delivered. A
    malformed value must never make the load fail and lose the rest of the file;
    it is caught and quarantined by the dq layer. Each table has an identity row

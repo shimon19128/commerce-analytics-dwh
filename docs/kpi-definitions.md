@@ -1,27 +1,28 @@
 # KPI definitions
 
-One definition per metric, implemented once (in `sql/09_marts.sql` and mirrored
-in `powerbi/measures.dax`). All money in USD, converted with the FX rate of the
-order date.
+One definition per metric, implemented once (`sql/09_marts.sql`) and mirrored in
+`powerbi/measures.dax`. All money is **ILS excluding VAT**.
 
 | KPI | Definition | Why it matters |
 |---|---|---|
-| **Net revenue** | Σ (quantity × unit price − line discount) × FX, excluding refunded lines | What customers actually paid for goods |
+| **Net revenue** | Σ (quantity × shelf price − line discount) ÷ (1 + VAT rate on the order date), refunded lines excluded | Israeli shelf prices include VAT (18 % since 2025-01-01); VAT is not the business's money |
 | **Orders** | Distinct non-refunded orders | Volume |
-| **AOV** | Net revenue ÷ orders | Basket size; drives how much can be spent to acquire an order |
-| **COGS** | Σ quantity × supplier unit cost **valid on the order date** | Cost changes over time; using today's cost for last year's sales would distort margins |
-| **Shipping net** | Shipping charged to customers − carrier invoice (both allocated to lines by revenue share) | Free shipping is a real cost that is usually invisible |
+| **AOV** | Net revenue ÷ orders | Basket size; caps what may be spent to win an order |
+| **COGS** | quantity × Σ(component qty × supplier unit cost in USD valid on the order date) × Bank of Israel USD rate on/before the order date | Kits have no cost in Shopify; costs and exchange rates change over time |
+| **Shipping net** | Shipping fee charged (ex VAT) − courier invoice (USD → ILS); both allocated to lines by revenue share | "Free shipping" is a real cost that is usually invisible |
 | **Gross profit** | Net revenue − COGS + shipping net | Profit before marketing |
-| **Ad spend** | Meta spend + Google cost (micros ÷ 1,000,000) | |
-| **Contribution margin** | Gross profit − ad spend | The number that decides if the business is viable |
+| **Ad spend** | Meta + Google spend (ILS) | |
+| **Contribution margin** | Gross profit − ad spend | The number that decides whether the business is viable |
 | **MER** | Net revenue ÷ total ad spend | Blended efficiency, immune to platform attribution bias |
-| **Channel ROAS** | Channel net revenue (Shopify, by UTM source) ÷ channel ad spend | Revenue measured in Shopify, not as claimed by the ad platform |
+| **Channel ROAS** | Channel net revenue (from Shopify, via channel rules) ÷ channel ad spend | Revenue measured in Shopify, not as claimed by the ad platform |
 | **Attribution gap %** | (Platform-reported conversions − Shopify orders) ÷ Shopify orders | Ad platforms over-claim; this quantifies by how much |
-| **Blended CAC** | Ad spend ÷ new customers (first order in period) | Cost to acquire a customer |
-| **Product contribution margin** | Product net revenue − COGS − shipping subsidy − allocated ad spend; ad spend allocated by the product's share of paid-channel revenue in the month | Which products deserve the budget |
+| **Blended CAC** | Ad spend ÷ new customers (first order in the period) | Cost to acquire a customer |
+| **Product contribution margin** | Product net revenue − COGS − shipping subsidy − allocated ad spend (monthly ad spend × the product's share of paid-channel revenue) | Which products deserve the budget |
+| **Component demand** | Units of each physical product, singles + units inside kits | What to order from the supplier |
 | **Data quality score** | 1 − quarantined rows ÷ rows checked | Trust in the numbers |
 
 ### Treatment rules
-* **Refunds** – excluded from revenue and COGS (goods are restocked); their shipping cost remains a cost.
-* **Missing supplier cost** – the line is loaded (revenue is real), COGS is `NULL`, and a `COST_MISSING` warning is logged. Margin views expose `lines_missing_cost` so nobody mistakes an unknown margin for a 100 % margin.
-* **Unknown channel** – mapped to `Unknown` (channel 0), never dropped.
+* **Refunds / cancellations** – excluded from revenue and COGS (goods restocked); their shipping cost stays a cost.
+* **Missing supplier cost** – the line is loaded (the revenue is real), COGS is `NULL`, a `COST_MISSING` warning is logged, and margin views expose `lines_missing_cost` so an unknown margin is never shown as a 100 % margin.
+* **Channel** – first matching rule in `config/channel_rules.csv` by priority (tag → discount-code prefix → UTM source); no match = *Direct / untracked*.
+* **Dates** – reporting uses the Israel-local order date; the UTC timestamp is used only to detect impossible future dates.

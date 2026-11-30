@@ -10,6 +10,20 @@ scheduling (SQL Agent), security, backup – is in one engine that a DBA already
 knows how to operate, secure and audit. Moving to Azure SQL / Fabric later is a
 deployment change, not a redesign.
 
+### ADR-02a · A thin extract step, validation in the database
+`ingest/prepare.py` does only what SQL Server is bad at: reading the platforms'
+real export layouts by column *name* (Shopify reorders columns; Google Ads adds
+title lines; Meta puts the currency in the header), splitting Shopify's
+"order fields on the first row only" layout into orders and lines, resolving
+SKUs from product titles, and removing personal data. It never rejects data -
+every judgement is a data-quality rule in the database, where it is logged.
+
+### ADR-02b · Personal data never reaches the database
+Names, phones, addresses and notes are dropped at the edge; the e-mail becomes
+`SHA-256(lower(trim(email)))`. The warehouse can count unique and returning
+customers without holding a single e-mail address, which removes most of the
+privacy risk instead of managing it.
+
 ### ADR-02 · Raw, all-text staging
 Source files land in `stg` with every column as `NVARCHAR`. A single bad value
 must never abort a load and lose the other 9,999 good rows. Typing happens
@@ -33,10 +47,23 @@ Product price and name changes are history that matters (a sale in March must
 report March's price). Customer address and campaign name changes are
 corrections – overwrite. Change detection uses a SHA-256 row hash.
 
-### ADR-06 · Point-in-time costs and FX
+### ADR-06 · Point-in-time costs, FX and VAT
 COGS uses the supplier cost valid on the order date (`dw.product_cost` with
-validity ranges); revenue uses the FX rate of the order date. Using current
+validity ranges) and the Bank of Israel rate on or before that date (the bank
+publishes on business days only). Revenue is stored ex VAT with the rate valid
+on the order date (`dw.vat_rate`: 17 % → 18 % on 2025-01-01). Using current
 values for past transactions silently rewrites history.
+
+### ADR-06b · Kits are modelled, not typed in
+`dw.bundle_component` (from `config/bundle_components.csv`) defines what is in
+each kit. A kit's cost is the sum of its components, and the
+`v_component_demand_monthly` view expands kit sales into physical units - the
+number the supplier order actually depends on.
+
+### ADR-06c · Configuration is data
+SKU mapping, kit composition and channel-attribution rules are CSV files loaded
+with every delivery, not code. The engine is store-agnostic: another store
+replaces three files, not procedures.
 
 ### ADR-07 · Idempotent, batch-based incremental loads
 Every load is a `MERGE` on the natural key, every step is its own transaction,

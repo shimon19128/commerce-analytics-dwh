@@ -8,16 +8,16 @@
 
 // ---------- Sales
 Net Revenue =
-    CALCULATE ( SUM ( fact_sales[net_revenue_usd] ), fact_sales[is_refunded] = FALSE () )
+    CALCULATE ( SUM ( fact_sales[net_revenue_ils] ), fact_sales[is_refunded] = FALSE () )
 
 Refunded Revenue =
-    CALCULATE ( SUM ( fact_sales[net_revenue_usd] ), fact_sales[is_refunded] = TRUE () )
+    CALCULATE ( SUM ( fact_sales[net_revenue_ils] ), fact_sales[is_refunded] = TRUE () )
 
 Refund Rate % =
     DIVIDE ( [Refunded Revenue], [Net Revenue] + [Refunded Revenue] )
 
 Orders =
-    CALCULATE ( DISTINCTCOUNT ( fact_sales[order_id] ), fact_sales[is_refunded] = FALSE () )
+    CALCULATE ( DISTINCTCOUNT ( fact_sales[order_name] ), fact_sales[is_refunded] = FALSE () )
 
 Units =
     CALCULATE ( SUM ( fact_sales[quantity] ), fact_sales[is_refunded] = FALSE () )
@@ -26,18 +26,18 @@ AOV = DIVIDE ( [Net Revenue], [Orders] )
 
 // ---------- Profitability
 COGS =
-    CALCULATE ( SUM ( fact_sales[cogs_usd] ), fact_sales[is_refunded] = FALSE () )
+    CALCULATE ( SUM ( fact_sales[cogs_ils] ), fact_sales[is_refunded] = FALSE () )
 
 Shipping Net =
-    CALCULATE ( SUM ( fact_sales[shipping_charged_usd] ), fact_sales[is_refunded] = FALSE () )
-        - SUM ( fact_sales[shipping_cost_usd] )
+    CALCULATE ( SUM ( fact_sales[shipping_charged_ils] ), fact_sales[is_refunded] = FALSE () )
+        - SUM ( fact_sales[shipping_cost_ils] )
 
 Gross Profit = [Net Revenue] - [COGS] + [Shipping Net]
 
 Gross Margin % = DIVIDE ( [Gross Profit], [Net Revenue] )
 
 // ---------- Marketing
-Ad Spend = SUM ( fact_ad_spend[spend_usd] )
+Ad Spend = SUM ( fact_ad_spend[spend_ils] )
 
 Contribution Margin = [Gross Profit] - [Ad Spend]
 
