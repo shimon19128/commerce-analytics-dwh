@@ -1,0 +1,200 @@
+table Sales
+
+	/// Revenue excluding VAT and refunds
+	measure 'Net Revenue' = CALCULATE ( SUM ( Sales[net_revenue_ils] ), Sales[Is Refunded] = FALSE () )
+		formatString: ₪#,0
+		displayFolder: Sales
+
+	measure Orders = CALCULATE ( DISTINCTCOUNT ( Sales[Order] ), Sales[Is Refunded] = FALSE () )
+		formatString: #,0
+		displayFolder: Sales
+
+	measure Units = CALCULATE ( SUM ( Sales[quantity] ), Sales[Is Refunded] = FALSE () )
+		formatString: #,0
+		displayFolder: Sales
+
+	/// Average order value
+	measure AOV = DIVIDE ( [Net Revenue], [Orders] )
+		formatString: ₪#,0
+		displayFolder: Sales
+
+	measure 'Refund Rate %' = DIVIDE ( CALCULATE ( SUM ( Sales[net_revenue_ils] ), Sales[Is Refunded] = TRUE () ), SUM ( Sales[net_revenue_ils] ) )
+		formatString: 0.0%
+		displayFolder: Sales
+
+	measure 'Discount Given' = CALCULATE ( SUMX ( Sales, Sales[discount_incl_vat_ils] / ( 1 + Sales[vat_rate] ) ), Sales[Is Refunded] = FALSE () )
+		formatString: ₪#,0
+		displayFolder: Sales
+
+	/// Supplier cost valid on the order date; kits = sum of components
+	measure COGS = CALCULATE ( SUM ( Sales[cogs_ils] ), Sales[Is Refunded] = FALSE () )
+		formatString: ₪#,0
+		displayFolder: Profitability
+
+	measure 'Shipping Net' = CALCULATE ( SUM ( Sales[shipping_charged_ils] ), Sales[Is Refunded] = FALSE () ) - SUM ( Sales[shipping_cost_ils] )
+		formatString: ₪#,0
+		displayFolder: Profitability
+
+	measure 'Gross Profit' = [Net Revenue] - [COGS] + [Shipping Net]
+		formatString: ₪#,0
+		displayFolder: Profitability
+
+	measure 'Gross Margin %' = DIVIDE ( [Gross Profit], [Net Revenue] )
+		formatString: 0.0%
+		displayFolder: Profitability
+
+	/// Gross profit after advertising
+	measure 'Contribution Margin' = [Gross Profit] - [Ad Spend]
+		formatString: ₪#,0
+		displayFolder: Profitability
+
+	measure 'Contribution Margin %' = DIVIDE ( [Contribution Margin], [Net Revenue] )
+		formatString: 0.0%
+		displayFolder: Profitability
+
+	measure 'New Customers' = CALCULATE ( COUNTROWS ( 'Customer' ), USERELATIONSHIP ( 'Customer'[first_order_date_key], 'Date'[date_key] ) )
+		formatString: #,0
+		displayFolder: Customers
+
+	measure 'Net Revenue PM' = CALCULATE ( [Net Revenue], DATEADD ( 'Date'[Date], -1, MONTH ) )
+		formatString: ₪#,0
+		displayFolder: Time
+
+	measure 'Net Revenue MoM %' = DIVIDE ( [Net Revenue] - [Net Revenue PM], [Net Revenue PM] )
+		formatString: 0.0%
+		displayFolder: Time
+
+	/// Most profitable product in the current filter
+	measure 'Top Product' = VAR t = TOPN ( 1, VALUES ( 'Product'[Product] ), [Gross Profit] ) RETURN CONCATENATEX ( t, 'Product'[Product], ", " )
+		displayFolder: Insights
+
+	/// Channel with the highest net revenue
+	measure 'Top Channel' = VAR t = TOPN ( 1, VALUES ( 'Channel'[Channel] ), [Net Revenue] ) RETURN CONCATENATEX ( t, 'Channel'[Channel], ", " )
+		displayFolder: Insights
+
+	/// Month with the highest contribution margin
+	measure 'Best Month' = VAR t = TOPN ( 1, VALUES ( 'Date'[Month] ), [Contribution Margin] ) RETURN CONCATENATEX ( t, 'Date'[Month], ", " )
+		displayFolder: Insights
+
+	column order_line_key
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: order_line_key
+
+	column 'Order'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Order
+
+	column order_date_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: order_date_key
+
+	column 'Order Time'
+		dataType: dateTime
+		summarizeBy: none
+		sourceColumn: Order Time
+
+	column product_sk
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: product_sk
+
+	column customer_sk
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: customer_sk
+
+	column channel_sk
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: channel_sk
+
+	column Variant
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Variant
+
+	column 'Discount Code'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Discount Code
+
+	column quantity
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: quantity
+
+	column vat_rate
+		dataType: double
+		isHidden
+		summarizeBy: none
+		sourceColumn: vat_rate
+
+	column net_revenue_ils
+		dataType: double
+		isHidden
+		summarizeBy: none
+		sourceColumn: net_revenue_ils
+
+	column cogs_ils
+		dataType: double
+		isHidden
+		summarizeBy: none
+		sourceColumn: cogs_ils
+
+	column shipping_charged_ils
+		dataType: double
+		isHidden
+		summarizeBy: none
+		sourceColumn: shipping_charged_ils
+
+	column shipping_cost_ils
+		dataType: double
+		isHidden
+		summarizeBy: none
+		sourceColumn: shipping_cost_ils
+
+	column discount_incl_vat_ils
+		dataType: double
+		isHidden
+		summarizeBy: none
+		sourceColumn: discount_incl_vat_ils
+
+	column 'Is Refunded'
+		dataType: boolean
+		summarizeBy: none
+		sourceColumn: Is Refunded
+
+	column batch_id
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: batch_id
+
+	partition Sales = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database(#"SQL Server", #"Database"),
+				    Data = Source{[Schema="dw",Item="fact_sales"]}[Data],
+				    Selected = Table.SelectColumns(Data, {"order_line_key", "order_name", "order_date_key", "order_ts_local", "product_sk", "customer_sk", "channel_sk", "variant", "discount_code", "quantity", "vat_rate", "net_revenue_ils", "cogs_ils", "shipping_charged_ils", "shipping_cost_ils", "discount_incl_vat_ils", "is_refunded", "batch_id"}),
+				    Renamed = Table.RenameColumns(Selected, {{"order_name", "Order"}, {"order_ts_local", "Order Time"}, {"variant", "Variant"}, {"discount_code", "Discount Code"}, {"is_refunded", "Is Refunded"}}),
+				    NoCode = Table.ReplaceValue(Renamed, null, "(no code)", Replacer.ReplaceValue, {"Discount Code"})
+				in
+				    NoCode
+
+	annotation PBI_ResultType = Table

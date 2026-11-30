@@ -1,0 +1,47 @@
+table Cohorts
+
+	measure 'Retention %' = AVERAGE ( Cohorts[retention_pct] )
+		formatString: 0.0%
+		displayFolder: Customers
+
+	column Cohort
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Cohort
+
+	column 'Months Since First Order'
+		dataType: int64
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Months Since First Order
+
+	column 'Active Customers'
+		dataType: int64
+		formatString: 0
+		summarizeBy: sum
+		sourceColumn: Active Customers
+
+	column 'Cohort Size'
+		dataType: int64
+		formatString: 0
+		summarizeBy: max
+		sourceColumn: Cohort Size
+
+	column retention_pct
+		dataType: double
+		isHidden
+		summarizeBy: none
+		sourceColumn: retention_pct
+
+	partition Cohorts = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database(#"SQL Server", #"Database"),
+				    Data = Source{[Schema="mart",Item="v_customer_cohorts"]}[Data],
+				    Selected = Table.SelectColumns(Data, {"cohort_month", "months_since_first_order", "active_customers", "cohort_size", "retention_pct"}),
+				    Renamed = Table.RenameColumns(Selected, {{"cohort_month", "Cohort"}, {"months_since_first_order", "Months Since First Order"}, {"active_customers", "Active Customers"}, {"cohort_size", "Cohort Size"}})
+				in
+				    Renamed
+
+	annotation PBI_ResultType = Table

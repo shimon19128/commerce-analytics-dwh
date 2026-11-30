@@ -1,0 +1,106 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
+  "name": "9c8cabac4b7014732cf8",
+  "position": {
+    "x": 656,
+    "y": 188,
+    "z": 8000,
+    "height": 270,
+    "width": 604,
+    "tabOrder": 8000
+  },
+  "visual": {
+    "visualType": "columnChart",
+    "drillFilterOtherVisuals": true,
+    "query": {
+      "queryState": {
+        "Category": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Component Demand"
+                    }
+                  },
+                  "Property": "SKU"
+                }
+              },
+              "queryRef": "Component Demand.SKU",
+              "nativeQueryRef": "SKU",
+              "active": true
+            }
+          ]
+        },
+        "Y": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Component Demand"
+                    }
+                  },
+                  "Property": "Units Sold Alone"
+                }
+              },
+              "queryRef": "Component Demand.Units Sold Alone",
+              "nativeQueryRef": "Units Sold Alone"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Component Demand"
+                    }
+                  },
+                  "Property": "Units Inside Kits"
+                }
+              },
+              "queryRef": "Component Demand.Units Inside Kits",
+              "nativeQueryRef": "Units Inside Kits"
+            }
+          ]
+        }
+      }
+    },
+    "visualContainerObjects": {
+      "subTitle": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Physical demand per component: sold alone vs. inside kits'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

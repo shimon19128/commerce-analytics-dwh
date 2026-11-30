@@ -1,0 +1,23 @@
+model Model
+	culture: en-US
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: en-US
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation __PBI_TimeIntelligenceEnabled = 0
+
+annotation PBI_QueryOrder = ["SQL Server", "Database", "Sales", "Marketing Spend", "Date", "Product", "Customer", "Channel", "Campaign", "Data Quality", "Cohorts", "Component Demand"]
+
+ref table Sales
+ref table 'Marketing Spend'
+ref table 'Date'
+ref table Product
+ref table Customer
+ref table Channel
+ref table Campaign
+ref table 'Data Quality'
+ref table Cohorts
+ref table 'Component Demand'
+

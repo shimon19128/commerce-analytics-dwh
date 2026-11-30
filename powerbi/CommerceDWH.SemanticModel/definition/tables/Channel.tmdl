@@ -1,0 +1,37 @@
+table Channel
+
+	column channel_sk
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: channel_sk
+
+	column 'Channel Code'
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Channel Code
+
+	column Channel
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Channel
+
+	column 'Is Paid'
+		dataType: boolean
+		summarizeBy: none
+		sourceColumn: Is Paid
+
+	partition Channel = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database(#"SQL Server", #"Database"),
+				    Data = Source{[Schema="dw",Item="dim_channel"]}[Data],
+				    Selected = Table.SelectColumns(Data, {"channel_sk", "channel_code", "channel_name", "is_paid"}),
+				    Renamed = Table.RenameColumns(Selected, {{"channel_code", "Channel Code"}, {"channel_name", "Channel"}, {"is_paid", "Is Paid"}})
+				in
+				    Renamed
+
+	annotation PBI_ResultType = Table

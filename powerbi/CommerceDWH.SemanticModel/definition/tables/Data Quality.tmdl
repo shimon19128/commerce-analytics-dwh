@@ -1,0 +1,70 @@
+table 'Data Quality'
+
+	measure 'Rows Quarantined' = CALCULATE ( SUM ( 'Data Quality'[Rows Failed] ), 'Data Quality'[Severity] = "ERROR" )
+		formatString: #,0
+		displayFolder: Data quality
+
+	measure 'Warnings Logged' = CALCULATE ( SUM ( 'Data Quality'[Rows Failed] ), 'Data Quality'[Severity] = "WARNING" )
+		formatString: #,0
+		displayFolder: Data quality
+
+	measure 'Deliveries Checked' = DISTINCTCOUNT ( 'Data Quality'[batch_id] )
+		formatString: #,0
+		displayFolder: Data quality
+
+	/// Rule executions across all deliveries
+	measure 'Checks Run' = COUNTROWS ( 'Data Quality' )
+		formatString: #,0
+		displayFolder: Data quality
+
+	column Batch
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Batch
+
+	column batch_id
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: batch_id
+
+	column Rule
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Rule
+
+	column Severity
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Severity
+
+	column Description
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Description
+
+	column 'Rows Checked'
+		dataType: int64
+		formatString: 0
+		summarizeBy: sum
+		sourceColumn: Rows Checked
+
+	column 'Rows Failed'
+		dataType: int64
+		formatString: 0
+		summarizeBy: sum
+		sourceColumn: Rows Failed
+
+	partition 'Data Quality' = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database(#"SQL Server", #"Database"),
+				    Data = Source{[Schema="mart",Item="v_data_quality"]}[Data],
+				    Selected = Table.SelectColumns(Data, {"source_label", "batch_id", "rule_code", "severity", "description", "rows_checked", "rows_failed"}),
+				    Renamed = Table.RenameColumns(Selected, {{"source_label", "Batch"}, {"rule_code", "Rule"}, {"severity", "Severity"}, {"description", "Description"}, {"rows_checked", "Rows Checked"}, {"rows_failed", "Rows Failed"}})
+				in
+				    Renamed
+
+	annotation PBI_ResultType = Table

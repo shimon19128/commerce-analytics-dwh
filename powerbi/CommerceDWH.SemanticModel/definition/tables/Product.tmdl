@@ -1,0 +1,52 @@
+table Product
+
+	column product_sk
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: product_sk
+
+	column SKU
+		dataType: string
+		summarizeBy: none
+		sourceColumn: SKU
+
+	column Product
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Product
+
+	column 'Is Kit'
+		dataType: boolean
+		summarizeBy: none
+		sourceColumn: Is Kit
+
+	column 'List Price'
+		dataType: double
+		formatString: ₪#,0
+		summarizeBy: none
+		sourceColumn: List Price
+
+	column 'Is Current Version'
+		dataType: boolean
+		summarizeBy: none
+		sourceColumn: Is Current Version
+
+	column 'Valid From'
+		dataType: dateTime
+		summarizeBy: none
+		sourceColumn: Valid From
+
+	partition Product = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database(#"SQL Server", #"Database"),
+				    Data = Source{[Schema="dw",Item="dim_product"]}[Data],
+				    Selected = Table.SelectColumns(Data, {"product_sk", "sku", "product_name", "is_kit", "list_price_ils", "is_current", "valid_from"}),
+				    Renamed = Table.RenameColumns(Selected, {{"sku", "SKU"}, {"product_name", "Product"}, {"is_kit", "Is Kit"}, {"list_price_ils", "List Price"}, {"is_current", "Is Current Version"}, {"valid_from", "Valid From"}})
+				in
+				    Renamed
+
+	annotation PBI_ResultType = Table

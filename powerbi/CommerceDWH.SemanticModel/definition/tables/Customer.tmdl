@@ -1,0 +1,42 @@
+table Customer
+
+	column customer_sk
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: customer_sk
+
+	column Country
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Country
+
+	column City
+		dataType: string
+		summarizeBy: none
+		sourceColumn: City
+
+	column 'First Order'
+		dataType: dateTime
+		summarizeBy: none
+		sourceColumn: First Order
+
+	column first_order_date_key = VALUE ( FORMAT ( 'Customer'[First Order], "yyyyMMdd" ) )
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+
+	partition Customer = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database(#"SQL Server", #"Database"),
+				    Data = Source{[Schema="dw",Item="dim_customer"]}[Data],
+				    Selected = Table.SelectColumns(Data, {"customer_sk", "country_code", "city", "first_order_at"}),
+				    Renamed = Table.RenameColumns(Selected, {{"country_code", "Country"}, {"city", "City"}, {"first_order_at", "First Order"}})
+				in
+				    Renamed
+
+	annotation PBI_ResultType = Table

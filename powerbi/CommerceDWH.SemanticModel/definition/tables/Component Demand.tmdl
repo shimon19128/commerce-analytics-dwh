@@ -1,0 +1,55 @@
+table 'Component Demand'
+
+	measure 'Units Sold Alone' = SUM ( 'Component Demand'[Sold Alone] )
+		formatString: #,0
+		displayFolder: Products
+
+	measure 'Units Inside Kits' = SUM ( 'Component Demand'[Inside Kits] )
+		formatString: #,0
+		displayFolder: Products
+
+	column Month
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Month
+
+	column SKU
+		dataType: string
+		summarizeBy: none
+		sourceColumn: SKU
+
+	column Product
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Product
+
+	column 'Units Total'
+		dataType: int64
+		formatString: 0
+		summarizeBy: sum
+		sourceColumn: Units Total
+
+	column 'Sold Alone'
+		dataType: int64
+		formatString: 0
+		summarizeBy: sum
+		sourceColumn: Sold Alone
+
+	column 'Inside Kits'
+		dataType: int64
+		formatString: 0
+		summarizeBy: sum
+		sourceColumn: Inside Kits
+
+	partition 'Component Demand' = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database(#"SQL Server", #"Database"),
+				    Data = Source{[Schema="mart",Item="v_component_demand_monthly"]}[Data],
+				    Selected = Table.SelectColumns(Data, {"year_month", "sku", "product_name", "units_total", "units_sold_alone", "units_inside_kits"}),
+				    Renamed = Table.RenameColumns(Selected, {{"year_month", "Month"}, {"sku", "SKU"}, {"product_name", "Product"}, {"units_total", "Units Total"}, {"units_sold_alone", "Sold Alone"}, {"units_inside_kits", "Inside Kits"}})
+				in
+				    Renamed
+
+	annotation PBI_ResultType = Table

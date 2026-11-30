@@ -1,0 +1,31 @@
+table Campaign
+
+	column campaign_sk
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: campaign_sk
+
+	column Platform
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Platform
+
+	column Campaign
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Campaign
+
+	partition Campaign = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database(#"SQL Server", #"Database"),
+				    Data = Source{[Schema="dw",Item="dim_campaign"]}[Data],
+				    Selected = Table.SelectColumns(Data, {"campaign_sk", "platform", "campaign_name"}),
+				    Renamed = Table.RenameColumns(Selected, {{"platform", "Platform"}, {"campaign_name", "Campaign"}})
+				in
+				    Renamed
+
+	annotation PBI_ResultType = Table

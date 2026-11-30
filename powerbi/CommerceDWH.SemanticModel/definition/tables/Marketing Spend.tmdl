@@ -1,0 +1,106 @@
+table 'Marketing Spend'
+
+	measure 'Ad Spend' = SUM ( 'Marketing Spend'[spend_ils] )
+		formatString: ₪#,0
+		displayFolder: Marketing
+
+	/// Marketing efficiency ratio: net revenue / total ad spend
+	measure MER = DIVIDE ( [Net Revenue], [Ad Spend] )
+		formatString: 0.00"x"
+		displayFolder: Marketing
+
+	measure 'Blended CAC' = DIVIDE ( [Ad Spend], [New Customers] )
+		formatString: ₪#,0
+		displayFolder: Marketing
+
+	measure Clicks = SUM ( 'Marketing Spend'[click_count] )
+		formatString: #,0
+		displayFolder: Marketing
+
+	measure Impressions = SUM ( 'Marketing Spend'[impression_count] )
+		formatString: #,0
+		displayFolder: Marketing
+
+	measure CTR = DIVIDE ( [Clicks], [Impressions] )
+		formatString: 0.00%
+		displayFolder: Marketing
+
+	measure 'Cost per Order' = DIVIDE ( [Ad Spend], [Orders] )
+		formatString: ₪#,0
+		displayFolder: Marketing
+
+	/// Purchases claimed by Meta / Google
+	measure 'Platform Conversions' = SUM ( 'Marketing Spend'[platform_conversions] )
+		formatString: #,0
+		displayFolder: Marketing
+
+	/// How much ad platforms over-claim vs. real Shopify orders
+	measure 'Attribution Gap %' = VAR o = CALCULATE ( [Orders], 'Channel'[Is Paid] = TRUE () ) RETURN DIVIDE ( [Platform Conversions] - o, o )
+		formatString: 0.0%
+		displayFolder: Marketing
+
+	column date_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: date_key
+
+	column campaign_sk
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: campaign_sk
+
+	column channel_sk
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: channel_sk
+
+	column spend_ils
+		dataType: double
+		isHidden
+		summarizeBy: none
+		sourceColumn: spend_ils
+
+	column impression_count
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: impression_count
+
+	column click_count
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: click_count
+
+	column platform_conversions
+		dataType: double
+		isHidden
+		summarizeBy: none
+		sourceColumn: platform_conversions
+
+	column platform_conversion_value_ils
+		dataType: double
+		isHidden
+		summarizeBy: none
+		sourceColumn: platform_conversion_value_ils
+
+	partition 'Marketing Spend' = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database(#"SQL Server", #"Database"),
+				    Data = Source{[Schema="dw",Item="fact_ad_spend"]}[Data],
+				    Selected = Table.SelectColumns(Data, {"date_key", "campaign_sk", "channel_sk", "spend_ils", "impressions", "clicks", "platform_conversions", "platform_conversion_value_ils"}),
+				    Renamed = Table.RenameColumns(Selected, {{"impressions", "impression_count"}, {"clicks", "click_count"}})
+				in
+				    Renamed
+
+	annotation PBI_ResultType = Table

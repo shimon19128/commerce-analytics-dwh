@@ -1,80 +1,103 @@
-// =============================================================================
-// Commerce Analytics DWH - Power BI measures
-// Model: Import mode on the dw star schema (fact_sales, fact_ad_spend + dims),
-//        relationships as in powerbi/README.md. Paste into a "_Measures" table.
-// Every definition mirrors docs/kpi-definitions.md and the mart views, so the
-// report and the SQL layer can never disagree.
-// =============================================================================
+// Commerce Analytics DWH - DAX measures (generated from the TMDL model in CommerceDWH.SemanticModel)
 
-// ---------- Sales
-Net Revenue =
-    CALCULATE ( SUM ( fact_sales[net_revenue_ils] ), fact_sales[is_refunded] = FALSE () )
+// [Cohorts]
+Retention % = AVERAGE ( Cohorts[retention_pct] )    // format: 0.0%
 
-Refunded Revenue =
-    CALCULATE ( SUM ( fact_sales[net_revenue_ils] ), fact_sales[is_refunded] = TRUE () )
+// [Component Demand]
+Units Sold Alone = SUM ( 'Component Demand'[Sold Alone] )    // format: #,0
 
-Refund Rate % =
-    DIVIDE ( [Refunded Revenue], [Net Revenue] + [Refunded Revenue] )
+// [Component Demand]
+Units Inside Kits = SUM ( 'Component Demand'[Inside Kits] )    // format: #,0
 
-Orders =
-    CALCULATE ( DISTINCTCOUNT ( fact_sales[order_name] ), fact_sales[is_refunded] = FALSE () )
+// [Data Quality]
+Rows Quarantined = CALCULATE ( SUM ( 'Data Quality'[Rows Failed] ), 'Data Quality'[Severity] = "ERROR" )    // format: #,0
 
-Units =
-    CALCULATE ( SUM ( fact_sales[quantity] ), fact_sales[is_refunded] = FALSE () )
+// [Data Quality]
+Warnings Logged = CALCULATE ( SUM ( 'Data Quality'[Rows Failed] ), 'Data Quality'[Severity] = "WARNING" )    // format: #,0
 
-AOV = DIVIDE ( [Net Revenue], [Orders] )
+// [Data Quality]
+Deliveries Checked = DISTINCTCOUNT ( 'Data Quality'[batch_id] )    // format: #,0
 
-// ---------- Profitability
-COGS =
-    CALCULATE ( SUM ( fact_sales[cogs_ils] ), fact_sales[is_refunded] = FALSE () )
+// [Data Quality]  Rule executions across all deliveries
+Checks Run = COUNTROWS ( 'Data Quality' )    // format: #,0
 
-Shipping Net =
-    CALCULATE ( SUM ( fact_sales[shipping_charged_ils] ), fact_sales[is_refunded] = FALSE () )
-        - SUM ( fact_sales[shipping_cost_ils] )
+// [Marketing Spend]
+Ad Spend = SUM ( 'Marketing Spend'[spend_ils] )    // format: ₪#,0
 
-Gross Profit = [Net Revenue] - [COGS] + [Shipping Net]
+// [Marketing Spend]  Marketing efficiency ratio: net revenue / total ad spend
+MER = DIVIDE ( [Net Revenue], [Ad Spend] )    // format: 0.00"x"
 
-Gross Margin % = DIVIDE ( [Gross Profit], [Net Revenue] )
+// [Marketing Spend]
+Blended CAC = DIVIDE ( [Ad Spend], [New Customers] )    // format: ₪#,0
 
-// ---------- Marketing
-Ad Spend = SUM ( fact_ad_spend[spend_ils] )
+// [Marketing Spend]
+Clicks = SUM ( 'Marketing Spend'[click_count] )    // format: #,0
 
-Contribution Margin = [Gross Profit] - [Ad Spend]
+// [Marketing Spend]
+Impressions = SUM ( 'Marketing Spend'[impression_count] )    // format: #,0
 
-Contribution Margin % = DIVIDE ( [Contribution Margin], [Net Revenue] )
+// [Marketing Spend]
+CTR = DIVIDE ( [Clicks], [Impressions] )    // format: 0.00%
 
-MER = DIVIDE ( [Net Revenue], [Ad Spend] )            // marketing efficiency ratio (blended ROAS)
+// [Marketing Spend]
+Cost per Order = DIVIDE ( [Ad Spend], [Orders] )    // format: ₪#,0
 
-New Customers =
-    CALCULATE (
-        DISTINCTCOUNT ( dim_customer[customer_sk] ),
-        USERELATIONSHIP ( dim_customer[first_order_date_key], dim_date[date_key] )
-    )
+// [Marketing Spend]  Purchases claimed by Meta / Google
+Platform Conversions = SUM ( 'Marketing Spend'[platform_conversions] )    // format: #,0
 
-Blended CAC = DIVIDE ( [Ad Spend], [New Customers] )
+// [Marketing Spend]  How much ad platforms over-claim vs. real Shopify orders
+Attribution Gap % = VAR o = CALCULATE ( [Orders], 'Channel'[Is Paid] = TRUE () ) RETURN DIVIDE ( [Platform Conversions] - o, o )    // format: 0.0%
 
-Channel ROAS =                                        // use with dim_channel on rows
-    DIVIDE ( [Net Revenue], [Ad Spend] )
+// [Sales]  Revenue excluding VAT and refunds
+Net Revenue = CALCULATE ( SUM ( Sales[net_revenue_ils] ), Sales[Is Refunded] = FALSE () )    // format: ₪#,0
 
-Platform Conversions = SUM ( fact_ad_spend[platform_conversions] )
+// [Sales]
+Orders = CALCULATE ( DISTINCTCOUNT ( Sales[Order] ), Sales[Is Refunded] = FALSE () )    // format: #,0
 
-Attribution Gap % =                                   // how much Meta/Google over-claim vs Shopify
-    DIVIDE ( [Platform Conversions] - [Orders], [Orders] )
+// [Sales]
+Units = CALCULATE ( SUM ( Sales[quantity] ), Sales[Is Refunded] = FALSE () )    // format: #,0
 
-// ---------- Time intelligence (dim_date marked as date table)
-Net Revenue LY = CALCULATE ( [Net Revenue], SAMEPERIODLASTYEAR ( dim_date[date] ) )
+// [Sales]  Average order value
+AOV = DIVIDE ( [Net Revenue], [Orders] )    // format: ₪#,0
 
-Net Revenue YoY % = DIVIDE ( [Net Revenue] - [Net Revenue LY], [Net Revenue LY] )
+// [Sales]
+Refund Rate % = DIVIDE ( CALCULATE ( SUM ( Sales[net_revenue_ils] ), Sales[Is Refunded] = TRUE () ), SUM ( Sales[net_revenue_ils] ) )    // format: 0.0%
 
-Net Revenue MTD = TOTALMTD ( [Net Revenue], dim_date[date] )
+// [Sales]
+Discount Given = CALCULATE ( SUMX ( Sales, Sales[discount_incl_vat_ils] / ( 1 + Sales[vat_rate] ) ), Sales[Is Refunded] = FALSE () )    // format: ₪#,0
 
-Contribution Margin 28d =
-    CALCULATE ( [Contribution Margin], DATESINPERIOD ( dim_date[date], MAX ( dim_date[date] ), -28, DAY ) )
+// [Sales]  Supplier cost valid on the order date; kits = sum of components
+COGS = CALCULATE ( SUM ( Sales[cogs_ils] ), Sales[Is Refunded] = FALSE () )    // format: ₪#,0
 
-// ---------- Data quality (from mart.v_data_quality)
-Rows Quarantined =
-    CALCULATE ( SUM ( v_data_quality[rows_failed] ), v_data_quality[severity] = "ERROR" )
+// [Sales]
+Shipping Net = CALCULATE ( SUM ( Sales[shipping_charged_ils] ), Sales[Is Refunded] = FALSE () ) - SUM ( Sales[shipping_cost_ils] )    // format: ₪#,0
 
-Rows Checked = SUM ( v_data_quality[rows_checked] )
+// [Sales]
+Gross Profit = [Net Revenue] - [COGS] + [Shipping Net]    // format: ₪#,0
 
-Data Quality Score % = 1 - DIVIDE ( [Rows Quarantined], [Rows Checked] )
+// [Sales]
+Gross Margin % = DIVIDE ( [Gross Profit], [Net Revenue] )    // format: 0.0%
+
+// [Sales]  Gross profit after advertising
+Contribution Margin = [Gross Profit] - [Ad Spend]    // format: ₪#,0
+
+// [Sales]
+Contribution Margin % = DIVIDE ( [Contribution Margin], [Net Revenue] )    // format: 0.0%
+
+// [Sales]
+New Customers = CALCULATE ( COUNTROWS ( 'Customer' ), USERELATIONSHIP ( 'Customer'[first_order_date_key], 'Date'[date_key] ) )    // format: #,0
+
+// [Sales]
+Net Revenue PM = CALCULATE ( [Net Revenue], DATEADD ( 'Date'[Date], -1, MONTH ) )    // format: ₪#,0
+
+// [Sales]
+Net Revenue MoM % = DIVIDE ( [Net Revenue] - [Net Revenue PM], [Net Revenue PM] )    // format: 0.0%
+
+// [Sales]  Most profitable product in the current filter
+Top Product = VAR t = TOPN ( 1, VALUES ( 'Product'[Product] ), [Gross Profit] ) RETURN CONCATENATEX ( t, 'Product'[Product], ", " )
+
+// [Sales]  Channel with the highest net revenue
+Top Channel = VAR t = TOPN ( 1, VALUES ( 'Channel'[Channel] ), [Net Revenue] ) RETURN CONCATENATEX ( t, 'Channel'[Channel], ", " )
+
+// [Sales]  Month with the highest contribution margin
+Best Month = VAR t = TOPN ( 1, VALUES ( 'Date'[Month] ), [Contribution Margin] ) RETURN CONCATENATEX ( t, 'Date'[Month], ", " )

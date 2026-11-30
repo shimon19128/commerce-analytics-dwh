@@ -40,15 +40,31 @@ nightly load, and numbers that reconcile to the source.
 - **Stage → validate → model** (T-SQL): raw landing in all-text columns, 9 rule-driven data-quality checks with a quarantine and an audit trail, and a star schema with SCD Type 2 history.
 - **Point-in-time accuracy**: supplier cost, the Bank of Israel exchange rate and the VAT rate are each taken *as they were on the order date*.
 - **Kits as data**: kit cost is computed from the components, and kit sales are expanded into physical demand for supplier ordering.
-- **Semantic layer**: 7 mart views and a Power BI kit (model, 25+ DAX measures, theme, page spec).
+- **Power BI report as code**: a PBIP project (TMDL model + PBIR report) with 34 DAX measures, 6 pages and a custom theme, plus a ready-to-open `.pbix`.
 - **Operations**: SQL Agent jobs, verified backups, fragmentation-driven index maintenance.
 - **Proven, not claimed**: 61 automated assertions run on every push against an independent Python implementation of the rules.
 
-## Output preview
+## Power BI report
 
-![Mart output preview](docs/img/dashboard_preview.png)
+![Executive overview](docs/img/powerbi/01_executive_overview.jpg)
 
-<sub>Produced from the real mart views, as printed by the CI run (`scripts/render_preview.py`). The data is synthetic.</sub>
+| Product profitability | Marketing efficiency |
+|---|---|
+| ![](docs/img/powerbi/02_product_profitability.jpg) | ![](docs/img/powerbi/03_marketing_efficiency.jpg) |
+| **Customers & retention** | **Data quality & pipeline trust** |
+| ![](docs/img/powerbi/04_customers.jpg) | ![](docs/img/powerbi/05_data_quality.jpg) |
+
+**Open it in 30 seconds:** download [`powerbi/CommerceDWH.pbix`](powerbi/CommerceDWH.pbix) and open it in Power BI Desktop (free). The data is embedded, so no database is needed.
+To work against the live warehouse, open `powerbi/CommerceDWH.pbip` and click *Refresh* (parameters `SQL Server` and `Database`). Details in [`powerbi/README.md`](powerbi/README.md).
+
+What the report shows on the synthetic data:
+- **MER ≈ 4.0** and a contribution margin of **~28%** after product cost, shipping and ads.
+- An **attribution gap of ~47%**: Meta and Google claim far more purchases than real Shopify orders, so budgets are judged on blended MER/CAC.
+- **Kits drive profit**, and kit sales are expanded into component demand for purchasing.
+- Month-1 retention of **2–18%** per cohort, so a post-purchase flow is the cheapest lever.
+- Every injected data defect is **caught and quarantined** before it reaches the model.
+
+<sub>The mart output is also printed by every CI run (`scripts/render_preview.py`, [preview](docs/img/dashboard_preview.png)). All data is synthetic.</sub>
 
 ## Architecture
 
@@ -181,7 +197,7 @@ sql/12_agent_jobs.sql      SQL Agent schedules (nightly ETL, maintenance, weekly
 sql/deploy.sql             one-shot deployment (sqlcmd mode)
 tests/                     assertion framework + 6 test suites
 generator/                 synthetic data + independent DQ oracle
-powerbi/                   model, DAX measures, theme, report specification
+powerbi/                   Power BI project (PBIP/TMDL), ready .pbix, DAX measures, theme
 docs/                      KPI definitions, design decisions (ADRs)
 .github/workflows/ci.yml   build and test on SQL Server 2022 for every push
 ```

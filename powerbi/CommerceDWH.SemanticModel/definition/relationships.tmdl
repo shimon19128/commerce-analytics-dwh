@@ -1,0 +1,33 @@
+relationship fe0e5984-88b5-f435-e8a4-3d938c12d8e0
+	fromColumn: Sales.order_date_key
+	toColumn: 'Date'.date_key
+
+relationship 145358d4-d2dd-3668-583b-6a2ceb0914f7
+	fromColumn: Sales.product_sk
+	toColumn: Product.product_sk
+
+relationship e4068b2a-a38d-4d52-951f-653d2d73986c
+	fromColumn: Sales.customer_sk
+	toColumn: Customer.customer_sk
+
+relationship 35b6a601-1a12-119f-2b91-bef7fb435484
+	fromColumn: Sales.channel_sk
+	toColumn: Channel.channel_sk
+
+relationship dd24c802-3a4e-181c-03df-1e3f2d10bae1
+	fromColumn: 'Marketing Spend'.date_key
+	toColumn: 'Date'.date_key
+
+relationship 9abd62b2-e4b3-326f-08fd-9ecb5f742490
+	fromColumn: 'Marketing Spend'.campaign_sk
+	toColumn: Campaign.campaign_sk
+
+relationship ada41e34-0d12-1fc8-ac23-b8d0ca604780
+	fromColumn: 'Marketing Spend'.channel_sk
+	toColumn: Channel.channel_sk
+
+relationship e33a5543-ad6a-1050-fba2-fa4ad1f91457
+	isActive: false
+	fromColumn: Customer.first_order_date_key
+	toColumn: 'Date'.date_key
+
