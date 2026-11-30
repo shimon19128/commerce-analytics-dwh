@@ -311,7 +311,7 @@ def shopify_rows(orders, rng):
                             "Discount Amount": str(sum(l[4] for l in o["lines"])), "Shipping Method": "משלוח עד הבית",
                             "Created at": created, "Billing Name": o["cust"], "Billing City": o["city"],
                             "Billing Zip": str(rng.randint(1000000, 9999999)), "Billing Country": "IL",
-                            "Billing Phone": f"+97250{rng.randint(1000000, 9999999)}", "Shipping Name": o["cust"],
+                            "Billing Phone": "+972-50-000-0000", "_r": rng.randint(1000000, 9999999), "Shipping Name": o["cust"],
                             "Shipping City": o["city"], "Shipping Country": "IL",
                             "Note Attributes": f"utm_source: {o['utm']}" if o["utm"] else "",
                             "Payment Method": "credit card", "Refunded Amount": o["refunded"], "Vendor": "Deskora",
