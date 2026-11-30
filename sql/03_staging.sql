@@ -2,8 +2,9 @@
    03_staging.sql - raw landing tables + bulk load procedure
    Input: the load-ready files written by ingest/prepare.py
           (UTF-16LE with BOM, pipe-delimited, CRLF -> BULK INSERT DATAFILETYPE='widechar').
-   ROWTERMINATOR is spelled '\r\n' explicitly: '\n' alone means CRLF on Windows
-   but LF on Linux, and the same files must load identically on both.
+   The CRLF row terminator is spelled per host OS: on Windows BULK INSERT reads
+   '\n' as CRLF (and '\r\n' matches nothing), on Linux it needs '\r\n'. Verified on
+   SQL Server 2022 for Windows (local) and for Linux (CI).
    Design decision: every column lands as NVARCHAR, exactly as delivered. A
    malformed value must never make the load fail and lose the rest of the file;
    it is caught and quarantined by the dq layer. Each table has an identity row
@@ -181,7 +182,9 @@ BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
     DECLARE @log int, @rows int = 0, @sql nvarchar(max), @cnt int,
-            @sep nchar(1) = CASE WHEN CHARINDEX(N'/', @data_path) > 0 THEN N'/' ELSE N'\' END;
+            @sep nchar(1) = CASE WHEN CHARINDEX(N'/', @data_path) > 0 THEN N'/' ELSE N'\' END,
+            @rowterm nvarchar(10) = CASE WHEN (SELECT TOP (1) host_platform FROM sys.dm_os_host_info) = N'Windows'
+                                         THEN N'\n' ELSE N'\r\n' END;
     EXEC etl.usp_step_begin @batch_id, N'load_staging', @log OUTPUT;
     BEGIN TRY
         IF RIGHT(@data_path, 1) NOT IN (N'/', N'\') SET @data_path += @sep;
@@ -200,7 +203,7 @@ BEGIN
 
             SET @sql = N'BULK INSERT stg.' + QUOTENAME(N'load_' + @name) +
                        N' FROM ''' + REPLACE(@data_path + @name + N'.txt', N'''', N'''''') + N'''' +
-                       N' WITH (DATAFILETYPE = ''widechar'', FIELDTERMINATOR = ''|'', ROWTERMINATOR = ''\r\n'',' +
+                       N' WITH (DATAFILETYPE = ''widechar'', FIELDTERMINATOR = ''|'', ROWTERMINATOR = ''' + @rowterm + N''',' +
                        N' FIRSTROW = 2, TABLOCK, MAXERRORS = 0);';
             EXEC sys.sp_executesql @sql;
 
