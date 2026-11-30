@@ -11,7 +11,8 @@
 param(
   [string]$Server   = "",
   [string]$Database = "CommerceDWH",
-  [switch]$SkipTests
+  [switch]$SkipTests,
+  [switch]$KeepExisting      # by default the demo database is rebuilt from scratch
 )
 $ErrorActionPreference = "Stop"
 $repo = (Resolve-Path "$PSScriptRoot\..").Path
@@ -52,6 +53,10 @@ function Invoke-Sql([string[]]$sqlArgs) {
 }
 
 # ---- run -----------------------------------------------------------------------
+if (-not $KeepExisting) {
+  Write-Host "== Drop existing $Database (clean demo run)"
+  Invoke-Sql @("-Q", "IF DB_ID(N'$Database') IS NOT NULL BEGIN ALTER DATABASE [$Database] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [$Database]; END")
+}
 Write-Host "== Deploy $Database"
 Invoke-Sql @("-i", "sql\deploy.sql", "-v", "DatabaseName=$Database")
 # sqlcmd reads scripting variables from the environment (a -v value containing "C:" is rejected)
