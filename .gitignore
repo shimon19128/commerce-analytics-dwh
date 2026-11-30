@@ -11,3 +11,4 @@ __pycache__/
 data/load/
 data/private/
 config/private/
+*.whl
