@@ -1,0 +1,80 @@
+// =============================================================================
+// Commerce Analytics DWH - Power BI measures
+// Model: Import mode on the dw star schema (fact_sales, fact_ad_spend + dims),
+//        relationships as in powerbi/README.md. Paste into a "_Measures" table.
+// Every definition mirrors docs/kpi-definitions.md and the mart views, so the
+// report and the SQL layer can never disagree.
+// =============================================================================
+
+// ---------- Sales
+Net Revenue =
+    CALCULATE ( SUM ( fact_sales[net_revenue_usd] ), fact_sales[is_refunded] = FALSE () )
+
+Refunded Revenue =
+    CALCULATE ( SUM ( fact_sales[net_revenue_usd] ), fact_sales[is_refunded] = TRUE () )
+
+Refund Rate % =
+    DIVIDE ( [Refunded Revenue], [Net Revenue] + [Refunded Revenue] )
+
+Orders =
+    CALCULATE ( DISTINCTCOUNT ( fact_sales[order_id] ), fact_sales[is_refunded] = FALSE () )
+
+Units =
+    CALCULATE ( SUM ( fact_sales[quantity] ), fact_sales[is_refunded] = FALSE () )
+
+AOV = DIVIDE ( [Net Revenue], [Orders] )
+
+// ---------- Profitability
+COGS =
+    CALCULATE ( SUM ( fact_sales[cogs_usd] ), fact_sales[is_refunded] = FALSE () )
+
+Shipping Net =
+    CALCULATE ( SUM ( fact_sales[shipping_charged_usd] ), fact_sales[is_refunded] = FALSE () )
+        - SUM ( fact_sales[shipping_cost_usd] )
+
+Gross Profit = [Net Revenue] - [COGS] + [Shipping Net]
+
+Gross Margin % = DIVIDE ( [Gross Profit], [Net Revenue] )
+
+// ---------- Marketing
+Ad Spend = SUM ( fact_ad_spend[spend_usd] )
+
+Contribution Margin = [Gross Profit] - [Ad Spend]
+
+Contribution Margin % = DIVIDE ( [Contribution Margin], [Net Revenue] )
+
+MER = DIVIDE ( [Net Revenue], [Ad Spend] )            // marketing efficiency ratio (blended ROAS)
+
+New Customers =
+    CALCULATE (
+        DISTINCTCOUNT ( dim_customer[customer_sk] ),
+        USERELATIONSHIP ( dim_customer[first_order_date_key], dim_date[date_key] )
+    )
+
+Blended CAC = DIVIDE ( [Ad Spend], [New Customers] )
+
+Channel ROAS =                                        // use with dim_channel on rows
+    DIVIDE ( [Net Revenue], [Ad Spend] )
+
+Platform Conversions = SUM ( fact_ad_spend[platform_conversions] )
+
+Attribution Gap % =                                   // how much Meta/Google over-claim vs Shopify
+    DIVIDE ( [Platform Conversions] - [Orders], [Orders] )
+
+// ---------- Time intelligence (dim_date marked as date table)
+Net Revenue LY = CALCULATE ( [Net Revenue], SAMEPERIODLASTYEAR ( dim_date[date] ) )
+
+Net Revenue YoY % = DIVIDE ( [Net Revenue] - [Net Revenue LY], [Net Revenue LY] )
+
+Net Revenue MTD = TOTALMTD ( [Net Revenue], dim_date[date] )
+
+Contribution Margin 28d =
+    CALCULATE ( [Contribution Margin], DATESINPERIOD ( dim_date[date], MAX ( dim_date[date] ), -28, DAY ) )
+
+// ---------- Data quality (from mart.v_data_quality)
+Rows Quarantined =
+    CALCULATE ( SUM ( v_data_quality[rows_failed] ), v_data_quality[severity] = "ERROR" )
+
+Rows Checked = SUM ( v_data_quality[rows_checked] )
+
+Data Quality Score % = 1 - DIVIDE ( [Rows Quarantined], [Rows Checked] )

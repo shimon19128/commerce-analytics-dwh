@@ -1,0 +1,12 @@
+priority,match_field,match_type,match_value,channel_code
+10,tag,equals,b2b,b2b
+20,discount_code,prefix,PARTNER-,partner
+30,utm_source,equals,facebook,meta
+31,utm_source,equals,instagram,meta
+32,utm_source,equals,fb,meta
+33,utm_source,equals,ig,meta
+40,utm_source,equals,google,google
+50,utm_source,equals,newsletter,email
+51,utm_source,equals,email,email
+60,utm_source,equals,tiktok,organic_social
+61,utm_source,equals,ig_bio,organic_social

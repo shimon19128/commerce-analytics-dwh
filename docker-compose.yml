@@ -1,0 +1,20 @@
+# One-command local environment: SQL Server 2022 Developer with the repo mounted read-only.
+#   docker compose up -d
+#   ./scripts/run_local.sh        (deploys, loads both batches, runs every test)
+# Then connect SSMS / Azure Data Studio / Power BI Desktop to localhost,1433 (user sa).
+services:
+  mssql:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: commerce-dwh-mssql
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: "Developer"
+      MSSQL_AGENT_ENABLED: "true"
+      MSSQL_SA_PASSWORD: "${SA_PASSWORD:-Local_Dev_Str0ng!}"
+    ports:
+      - "1433:1433"
+    volumes:
+      - ./:/repo:ro
+      - mssql-data:/var/opt/mssql
+volumes:
+  mssql-data:

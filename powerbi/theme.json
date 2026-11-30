@@ -1,0 +1,15 @@
+{
+  "name": "Commerce DWH",
+  "dataColors": ["#1F3864", "#2E75B6", "#00A6A6", "#F4A259", "#BC4B51", "#7A9E7E", "#8E7DBE", "#5B5B5B"],
+  "background": "#FFFFFF",
+  "foreground": "#1F2937",
+  "tableAccent": "#2E75B6",
+  "good": "#2E7D32",
+  "neutral": "#F4A259",
+  "bad": "#C62828",
+  "textClasses": {
+    "title":  { "fontFace": "Segoe UI Semibold", "fontSize": 14, "color": "#1F3864" },
+    "label":  { "fontFace": "Segoe UI", "fontSize": 10, "color": "#4B5563" },
+    "callout":{ "fontFace": "Segoe UI Semibold", "fontSize": 28, "color": "#1F3864" }
+  }
+}

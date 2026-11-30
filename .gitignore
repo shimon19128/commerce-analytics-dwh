@@ -1,0 +1,13 @@
+# local artefacts
+mart-exports/
+out/
+*.bak
+.env
+.venv/
+__pycache__/
+*.pbix.bak
+.DS_Store
+
+data/load/
+data/private/
+config/private/

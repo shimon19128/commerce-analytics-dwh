@@ -1,0 +1,54 @@
+{
+  "after_all_batches": {
+    "ad_spend_ils": 250028.0,
+    "dim_product_current_rows": 8,
+    "dim_product_history_rows": 2,
+    "distinct_customers": 2227,
+    "fact_ad_spend_rows": 2182,
+    "fact_sales_rows": 3159,
+    "net_revenue_ils": 1036471.31
+  },
+  "batches": {
+    "batch_01": {
+      "ad_spend_ils": 136889.63,
+      "net_revenue_ils": 589808.81,
+      "quarantine": {
+        "ADS_NEGATIVE_SPEND": 1,
+        "LINE_DUPLICATE": 8,
+        "LINE_INVALID_QTY": 1,
+        "LINE_ORPHAN": 4,
+        "LINE_UNKNOWN_SKU": 2,
+        "ORD_DUPLICATE": 6,
+        "ORD_INVALID_DATE": 2,
+        "ORD_UNSUPPORTED_CURRENCY": 1
+      },
+      "valid_ad_rows": 1457,
+      "valid_lines": 1674,
+      "valid_orders": 1477,
+      "warnings": {
+        "COST_MISSING": 22
+      }
+    },
+    "batch_02": {
+      "ad_spend_ils": 113138.37,
+      "net_revenue_ils": 446662.5,
+      "quarantine": {
+        "ADS_NEGATIVE_SPEND": 1,
+        "LINE_DUPLICATE": 5,
+        "LINE_INVALID_QTY": 1,
+        "LINE_ORPHAN": 2,
+        "LINE_UNKNOWN_SKU": 1,
+        "ORD_DUPLICATE": 3,
+        "ORD_INVALID_DATE": 1
+      },
+      "valid_ad_rows": 725,
+      "valid_lines": 1485,
+      "valid_orders": 1300,
+      "warnings": {
+        "COST_MISSING": 0
+      }
+    }
+  },
+  "note": "Oracle produced by generator/generate_sample_data.py (synthetic data)",
+  "seed": 2026
+}
