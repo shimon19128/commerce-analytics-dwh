@@ -42,7 +42,13 @@ nightly load, and numbers that reconcile to the source.
 - **Kits as data**: kit cost is computed from the components, and kit sales are expanded into physical demand for supplier ordering.
 - **Semantic layer**: 7 mart views and a Power BI kit (model, 25+ DAX measures, theme, page spec).
 - **Operations**: SQL Agent jobs, verified backups, fragmentation-driven index maintenance.
-- **Proven, not claimed**: 60+ automated assertions run on every push against an independent Python implementation of the rules.
+- **Proven, not claimed**: 61 automated assertions run on every push against an independent Python implementation of the rules.
+
+## Output preview
+
+![Mart output preview](docs/img/dashboard_preview.png)
+
+<sub>Produced from the real mart views, as printed by the CI run (`scripts/render_preview.py`). The data is synthetic.</sub>
 
 ## Architecture
 
