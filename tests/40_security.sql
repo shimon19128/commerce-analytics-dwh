@@ -20,13 +20,13 @@ EXEC test.usp_assert_true N'role_bi_reader can query mart views', @ok;
 SET @ok = 0;
 EXECUTE AS USER = N'demo_bi_reader';
 BEGIN TRY
-    DECLARE @x int = (SELECT COUNT(*) FROM stg.shopify_orders);
+    DECLARE @x int = (SELECT COUNT(*) FROM stg.orders);
 END TRY
 BEGIN CATCH
     IF ERROR_NUMBER() = 229 SET @ok = 1;      -- permission denied
 END CATCH
 REVERT;
-EXEC test.usp_assert_true N'role_bi_reader is denied raw staging (contains e-mails)', @ok;
+EXEC test.usp_assert_true N'role_bi_reader is denied raw staging', @ok;
 
 -- ... and not the star schema directly
 SET @ok = 0;
