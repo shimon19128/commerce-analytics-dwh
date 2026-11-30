@@ -1,7 +1,9 @@
 /* =============================================================================
    03_staging.sql - raw landing tables + bulk load procedure
    Input: the load-ready files written by ingest/prepare.py
-          (UTF-16LE with BOM, pipe-delimited, LF -> BULK INSERT DATAFILETYPE='widechar').
+          (UTF-16LE with BOM, pipe-delimited, CRLF -> BULK INSERT DATAFILETYPE='widechar').
+   ROWTERMINATOR is spelled '\r\n' explicitly: '\n' alone means CRLF on Windows
+   but LF on Linux, and the same files must load identically on both.
    Design decision: every column lands as NVARCHAR, exactly as delivered. A
    malformed value must never make the load fail and lose the rest of the file;
    it is caught and quarantined by the dq layer. Each table has an identity row
@@ -198,7 +200,7 @@ BEGIN
 
             SET @sql = N'BULK INSERT stg.' + QUOTENAME(N'load_' + @name) +
                        N' FROM ''' + REPLACE(@data_path + @name + N'.txt', N'''', N'''''') + N'''' +
-                       N' WITH (DATAFILETYPE = ''widechar'', FIELDTERMINATOR = ''|'', ROWTERMINATOR = ''\n'',' +
+                       N' WITH (DATAFILETYPE = ''widechar'', FIELDTERMINATOR = ''|'', ROWTERMINATOR = ''\r\n'',' +
                        N' FIRSTROW = 2, TABLOCK, MAXERRORS = 0);';
             EXEC sys.sp_executesql @sql;
 
@@ -207,6 +209,10 @@ BEGIN
             SET @rows += @cnt;
             SET @i += 1;
         END
+
+        -- a delivery without orders is never "successful": usually a wrong path or file format
+        IF NOT EXISTS (SELECT 1 FROM stg.orders)
+            THROW 50010, 'No orders were loaded from the delivery folder - check @data_path and that prepare.py produced orders.txt.', 1;
 
         EXEC etl.usp_step_end @log, @rows;
     END TRY
