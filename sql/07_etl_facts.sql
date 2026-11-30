@@ -1,5 +1,12 @@
 /* =============================================================================
    07_etl_facts.sql - fact loads (incremental, idempotent MERGE)
+
+   Memory grants: the heavy statements carry OPTION (MAX_GRANT_PERCENT = 2).
+   Found on a memory-constrained workstation: the optimizer asked for ~100 MB
+   for a MERGE of 1,700 rows into a columnstore table while the query memory
+   pool had 12 MB free, and the load waited on RESOURCE_SEMAPHORE indefinitely.
+   Daily deltas are small, so a capped grant costs nothing and keeps the
+   nightly job from stalling behind other workloads.
    ============================================================================= */
 SET NOCOUNT ON;
 GO
@@ -76,7 +83,8 @@ BEGIN
                         OR (r.match_field = 'discount_code' AND r.match_type = 'equals' AND LOWER(ISNULL(x.discount_code, '')) = r.match_value)
                         OR (r.match_field = 'utm_source' AND r.match_type = 'equals' AND x.utm_source = r.match_value)
                         OR (r.match_field = 'utm_source' AND r.match_type = 'prefix' AND x.utm_source LIKE r.match_value + N'%')
-                     ORDER BY r.priority) ch;
+                     ORDER BY r.priority) ch
+        OPTION (MAX_GRANT_PERCENT = 2);   -- see note at top: small grant, never starves on a busy server
 
         WITH ship AS (
             SELECT CONVERT(varchar(40), order_name) AS order_name, SUM(TRY_CONVERT(decimal(18,2), shipping_cost_usd)) AS cost_usd
@@ -102,7 +110,8 @@ BEGIN
         OUTER APPLY (SELECT TOP (1) d.product_sk FROM dw.dim_product d
                      WHERE d.sku = p.sku AND d.valid_from <= p.order_ts_local ORDER BY d.valid_from DESC) pv
         OUTER APPLY (SELECT d.product_sk FROM dw.dim_product d WHERE d.sku = p.sku AND d.is_current = 1) pc
-        LEFT JOIN ship s ON s.order_name = p.order_name;
+        LEFT JOIN ship s ON s.order_name = p.order_name
+        OPTION (MAX_GRANT_PERCENT = 2);   -- see note at top: small grant, never starves on a busy server
 
         BEGIN TRANSACTION;
         MERGE dw.fact_sales AS t
@@ -123,7 +132,8 @@ BEGIN
              (s.order_line_key, s.order_name, s.shopify_order_id, s.order_date_key, s.order_ts_local, s.product_sk,
               s.customer_sk, s.channel_sk, s.variant, s.discount_code, s.quantity, s.vat_rate, s.gross_incl_vat,
               s.discount_incl_vat, s.net_ils, s.cogs_ils, s.shipping_charged_ils, s.shipping_cost_ils, s.is_refunded,
-              @batch_id);
+              @batch_id)
+        OPTION (MAX_GRANT_PERCENT = 2);   -- see note at top: small grant, never starves on a busy server
         SET @rows = @@ROWCOUNT;
         COMMIT;
 
@@ -166,7 +176,8 @@ BEGIN
                      WHERE f.currency = UPPER(a.currency) AND f.rate_date <= TRY_CONVERT(date, a.report_date)
                      ORDER BY f.rate_date DESC) fx
         WHERE a.is_rejected = 0 AND TRY_CONVERT(date, a.report_date) IS NOT NULL AND TRY_CONVERT(decimal(19,6), a.spend) IS NOT NULL
-        GROUP BY TRY_CONVERT(date, a.report_date), c.campaign_sk, c.channel_sk;
+        GROUP BY TRY_CONVERT(date, a.report_date), c.campaign_sk, c.channel_sk
+        OPTION (MAX_GRANT_PERCENT = 2);   -- see note at top: small grant, never starves on a busy server
 
         BEGIN TRANSACTION;
         MERGE dw.fact_ad_spend AS t
