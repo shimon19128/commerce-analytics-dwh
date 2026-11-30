@@ -26,7 +26,8 @@ if (-not $sqlcmd) {
 if (-not $sqlcmd) { throw "sqlcmd not found. Install it with: winget install sqlcmd" }
 
 $python = $null
-foreach ($c in @(@("py", "-3"), @("python"), @("python3"))) {
+foreach ($cand in @("py -3", "python", "python3")) {
+  $c = @($cand -split " ")
   $pre = @($c | Select-Object -Skip 1)
   try { & $c[0] @pre -c "import sys; sys.exit(0 if sys.version_info >= (3, 9) else 1)" 2>$null; if ($LASTEXITCODE -eq 0) { $python = $c; break } } catch {}
 }
