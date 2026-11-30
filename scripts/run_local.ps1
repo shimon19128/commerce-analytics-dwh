@@ -54,7 +54,9 @@ function Invoke-Sql([string[]]$sqlArgs) {
 # ---- run -----------------------------------------------------------------------
 Write-Host "== Deploy $Database"
 Invoke-Sql @("-i", "sql\deploy.sql", "-v", "DatabaseName=$Database")
-if (-not $SkipTests) { Invoke-Sql @("-d", $Database, "-i", "tests\00_test_framework.sql", "-v", "RepoRoot=$repo") }
+# sqlcmd reads scripting variables from the environment (a -v value containing "C:" is rejected)
+$env:RepoRoot = $repo
+if (-not $SkipTests) { Invoke-Sql @("-d", $Database, "-i", "tests\00_test_framework.sql") }
 
 foreach ($b in @("batch_01", "batch_02")) {
   Write-Host "== Prepare $b (raw exports -> load-ready files)"
